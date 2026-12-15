@@ -207,6 +207,8 @@ describe("gatewayRoot", () => {
     ["https://api.berget.ai/v1/systemone", "https://api.berget.ai"],
     ["https://api.berget.ai/v1/systemone/", "https://api.berget.ai"],
     ["https://gw.example.com/deep/v1/systemone", "https://gw.example.com/deep"],
+    ["https://gw.example.com/v1", "https://gw.example.com"],
+    ["https://gw.example.com/v1/", "https://gw.example.com"],
   ])("normalizes %s -> %s", async (input, expected) => {
     const { gatewayRoot } = await loadCore()
     expect(gatewayRoot(input)).toBe(expected)

@@ -208,7 +208,10 @@ export function readGuardrails(directory: string, paths: string[]): string | nul
 // The SDK wants the API ROOT (it appends /v1/systemone); accept both forms.
 export function gatewayRoot(url: string | undefined): string | undefined {
   if (!url) return undefined
-  return url.replace(/\/v1\/systemone\/?$/, "").replace(/\/+$/, "")
+  return url
+    .replace(/\/v1\/systemone\/?$/, "")
+    .replace(/\/v1\/?$/, "")
+    .replace(/\/+$/, "")
 }
 
 // Berget seat token from the harness's auth storage. Read per request so a
