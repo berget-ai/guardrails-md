@@ -159,8 +159,11 @@ on opencode 2. If you run your own
 System One-compatible endpoint, point `BERGET_BASE_URL` at it instead.
 
 With another endpoint, set `BERGET_API_KEY` to that endpoint's key and
-`BERGET_MODEL` to its model id. Data handling then follows that endpoint's
-terms, not Berget's.
+`BERGET_MODEL` to its model id, and log out of Berget in the harness. The
+gate uses a Berget login (the seat token, or pi's Berget key) before
+`BERGET_API_KEY`, so while you are logged in it sends that token to the
+other endpoint instead of your key. Data handling then follows that
+endpoint's terms, not Berget's.
 
 From now on, every bash command your agent runs has to pass your guardrails
 before it is allowed. Above the threshold the command is blocked with an
