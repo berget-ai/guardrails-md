@@ -159,11 +159,10 @@ on opencode 2. If you run your own
 System One-compatible endpoint, point `BERGET_BASE_URL` at it instead.
 
 With another endpoint, set `BERGET_API_KEY` to that endpoint's key and
-`BERGET_MODEL` to its model id, and log out of Berget in the harness. The
-gate uses a Berget login (the seat token, or pi's Berget key) before
-`BERGET_API_KEY`, so while you are logged in it sends that token to the
-other endpoint instead of your key. Data handling then follows that
-endpoint's terms, not Berget's.
+`BERGET_MODEL` to its model id. The gate sends a Berget login (the seat
+token, or pi's Berget key) only to a `berget.ai` host, so you can stay
+logged in to Berget. Data handling then follows that endpoint's terms, not
+Berget's.
 
 From now on, every bash command your agent runs has to pass your guardrails
 before it is allowed. Above the threshold the command is blocked with an
@@ -390,8 +389,10 @@ credentials, sandboxes and human review still matter.
 | `SYSTEMONE_LOG` | – | Set to `1` to write the audit log |
 
 Credentials resolve per request: seat token, then `BERGET_API_KEY`, then
-`TYPESAFE_API_KEY`. With no credential at all the gate logs one line and
-stays inactive.
+`TYPESAFE_API_KEY`. When `BERGET_BASE_URL` is not a `berget.ai` host, the
+Berget login (seat token or pi's Berget key) is skipped and only the two
+keys are used. With no credential at
+all the gate logs one line and stays inactive.
 
 ## Circumvention slows itself down
 
