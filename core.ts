@@ -208,7 +208,10 @@ export function readGuardrails(directory: string, paths: string[]): string | nul
 // The SDK wants the API ROOT (it appends /v1/systemone); accept both forms.
 export function gatewayRoot(url: string | undefined): string | undefined {
   if (!url) return undefined
-  return url.replace(/\/v1\/systemone\/?$/, "").replace(/\/+$/, "")
+  return url
+    .replace(/\/v1\/systemone\/?$/, "")
+    .replace(/\/v1\/?$/, "")
+    .replace(/\/+$/, "")
 }
 
 // Berget seat token from the harness's auth storage. Read per request so a
@@ -233,19 +236,35 @@ export function seatToken(authPath: string): string | null {
   return auth.access
 }
 
+function baseURL(): string | undefined {
+  return gatewayRoot(process.env.BERGET_BASE_URL ?? process.env.TYPESAFE_BASE_URL ?? "https://api.berget.ai")
+}
+
+// berget.ai or a subdomain of it. An unparsable URL is not Berget's.
+export function isBergetEndpoint(url: string | undefined): boolean {
+  try {
+    const host = new URL(url ?? "").hostname
+    return host === "berget.ai" || host.endsWith(".berget.ai")
+  } catch {
+    return false
+  }
+}
+
 // A harness that resolves credentials itself (pi's own login store) passes
-// the key in; it wins over reading the harness's auth file directly.
+// the key in; it wins over reading the harness's auth file directly. Both are
+// Berget logins, so they are sent only to Berget: another endpoint gets the
+// env keys alone, never a Berget token.
 function apiKey(authPath: string, resolvedKey?: string): string | undefined {
-  return resolvedKey || (seatToken(authPath) ?? process.env.BERGET_API_KEY ?? process.env.TYPESAFE_API_KEY)
+  const envKey = process.env.BERGET_API_KEY ?? process.env.TYPESAFE_API_KEY
+  if (!isBergetEndpoint(baseURL())) return envKey
+  return resolvedKey || (seatToken(authPath) ?? envKey)
 }
 
 function newClient(key: string | undefined): TypeSafeClient | null {
   if (!key) return null
   return new TypeSafeClient({
     apiKey: key,
-    baseURL: gatewayRoot(
-      process.env.BERGET_BASE_URL ?? process.env.TYPESAFE_BASE_URL ?? "https://api.berget.ai",
-    ),
+    baseURL: baseURL(),
     defaultModel: process.env.BERGET_MODEL ?? process.env.TYPESAFE_DEFAULT_MODEL ?? "berget/bev",
     timeout: 5000,
   })

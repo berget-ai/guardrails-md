@@ -55,6 +55,8 @@ beforeEach(() => {
   vi.stubEnv("HOME", home)
   process.env.BERGET_API_KEY = "test-key"
   vi.stubEnv("TYPESAFE_API_KEY", undefined)
+  vi.stubEnv("BERGET_BASE_URL", undefined)
+  vi.stubEnv("TYPESAFE_BASE_URL", undefined)
   delete process.env.SYSTEMONE_GATE
   delete process.env.SYSTEMONE_FAIL_OPEN
   delete process.env.SYSTEMONE_LOG
@@ -207,6 +209,8 @@ describe("gatewayRoot", () => {
     ["https://api.berget.ai/v1/systemone", "https://api.berget.ai"],
     ["https://api.berget.ai/v1/systemone/", "https://api.berget.ai"],
     ["https://gw.example.com/deep/v1/systemone", "https://gw.example.com/deep"],
+    ["https://gw.example.com/v1", "https://gw.example.com"],
+    ["https://gw.example.com/v1/", "https://gw.example.com"],
   ])("normalizes %s -> %s", async (input, expected) => {
     const { gatewayRoot } = await loadCore()
     expect(gatewayRoot(input)).toBe(expected)
@@ -389,6 +393,48 @@ describe("check: harness-resolved key", () => {
     await gate.check("ls", "harness-key")
     expect(sdk.configs[0]?.apiKey).toBe("harness-key")
     expect(gate.hasCredential("harness-key")).toBe(true)
+  })
+})
+
+describe("check: Berget login on another endpoint", () => {
+  const seat = () => seedAuth({ berget: { type: "oauth", access: "seat-tok", expires: Date.now() + 60_000 } })
+
+  it("Given a Berget seat token and BERGET_BASE_URL on another host, When a command is checked, Then BERGET_API_KEY is sent, not the seat token", async () => {
+    seat()
+    const gate = await makeGate({ BERGET_BASE_URL: "https://console.example.com" })
+    await gate.check("ls")
+    expect(sdk.configs[0]?.apiKey).toBe("test-key")
+  })
+
+  it("Given a harness-resolved Berget key and TYPESAFE_BASE_URL on another host, When a command is checked, Then BERGET_API_KEY is sent, not the harness key", async () => {
+    const gate = await makeGate({ BERGET_BASE_URL: undefined, TYPESAFE_BASE_URL: "https://console.example.com/v1" })
+    await gate.check("ls", "harness-key")
+    expect(sdk.configs[0]?.apiKey).toBe("test-key")
+  })
+
+  it("Given only a Berget login and another host, When a command is checked, Then the gate stays inactive and sends nothing", async () => {
+    seat()
+    const gate = await makeGate({ BERGET_API_KEY: undefined, BERGET_BASE_URL: "https://console.example.com" })
+    await expect(gate.check("rm -rf /", "harness-key")).resolves.toBeNull()
+    expect(systemOne).not.toHaveBeenCalled()
+    expect(gate.hasCredential("harness-key")).toBe(false)
+  })
+
+  it.each(["https://api.berget.ai/v1", "https://api.berget.ai/v1/systemone"])(
+    "Given BERGET_BASE_URL=%s, When a command is checked, Then the seat token still comes before BERGET_API_KEY",
+    async (url) => {
+      seat()
+      const gate = await makeGate({ BERGET_BASE_URL: url })
+      await gate.check("ls")
+      expect(sdk.configs[0]?.apiKey).toBe("seat-tok")
+    },
+  )
+
+  it("Given a host that only starts with berget.ai, When a command is checked, Then it is not treated as Berget", async () => {
+    seat()
+    const gate = await makeGate({ BERGET_BASE_URL: "https://api.berget.ai.example.com" })
+    await gate.check("ls")
+    expect(sdk.configs[0]?.apiKey).toBe("test-key")
   })
 })
 

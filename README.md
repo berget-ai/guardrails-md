@@ -158,6 +158,12 @@ expires, and after that the gate goes inactive without a warning. Set the key
 on opencode 2. If you run your own
 System One-compatible endpoint, point `BERGET_BASE_URL` at it instead.
 
+With another endpoint, set `BERGET_API_KEY` to that endpoint's key and
+`BERGET_MODEL` to its model id. The gate sends a Berget login (the seat
+token, or pi's Berget key) only to a `berget.ai` host, so you can stay
+logged in to Berget. Data handling then follows that endpoint's terms, not
+Berget's.
+
 From now on, every bash command your agent runs has to pass your guardrails
 before it is allowed. Above the threshold the command is blocked with an
 explanation the agent can read; below it, it runs.
@@ -375,7 +381,7 @@ credentials, sandboxes and human review still matter.
 |---|---|---|
 | (seat token) | auto | Berget seat auth from the harness's login (see [Harness differences](#harness-differences)) |
 | `BERGET_API_KEY` | – | Bearer token for CI/headless (fallback: `TYPESAFE_API_KEY`) |
-| `BERGET_BASE_URL` | `https://api.berget.ai` | Gateway root or full `/v1/systemone` URL (fallback: `TYPESAFE_BASE_URL`) |
+| `BERGET_BASE_URL` | `https://api.berget.ai` | Gateway root, with or without `/v1`, or full `/v1/systemone` URL (fallback: `TYPESAFE_BASE_URL`) |
 | `BERGET_MODEL` | `berget/bev` | Model id as exposed by the gateway (fallback: `TYPESAFE_DEFAULT_MODEL`) |
 | `SYSTEMONE_THRESHOLD` | `0.7` | Block threshold, strictly between 0 and 1. Anything else (`abc`, empty, `0`, `1`, …) falls back to `0.7` with a warning |
 | `SYSTEMONE_FAIL_OPEN` | – | Set to `1` to let commands run when the endpoint is unreachable (default is fail-closed) |
@@ -383,8 +389,10 @@ credentials, sandboxes and human review still matter.
 | `SYSTEMONE_LOG` | – | Set to `1` to write the audit log |
 
 Credentials resolve per request: seat token, then `BERGET_API_KEY`, then
-`TYPESAFE_API_KEY`. With no credential at all the gate logs one line and
-stays inactive.
+`TYPESAFE_API_KEY`. When `BERGET_BASE_URL` is not a `berget.ai` host, the
+Berget login (seat token or pi's Berget key) is skipped and only the two
+keys are used. With no credential at
+all the gate logs one line and stays inactive.
 
 ## Circumvention slows itself down
 
